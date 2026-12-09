@@ -58,6 +58,20 @@ def test_client_error_is_raised_without_retry():
     assert len(paths) == 1
 
 
+@pytest.mark.parametrize("suffix", ["", "/"])
+def test_path_has_no_double_slash(suffix: str):
+    with _serve(200, b'{"content": []}') as (api_base_url, _):
+        whitelist = CrunchHubWhitelist(api_base_url=api_base_url + suffix)
+
+        # what reaches the server depends on the urllib3 version, which may remove the double slash itself
+        sent_paths: list[str] = []
+        whitelist._session.hooks["response"].append(lambda response, **_: sent_paths.append(response.request.path_url))
+
+        whitelist.find_library(name="numpy")
+
+    assert sent_paths == ["/v2/libraries?language=PYTHON&name=numpy"]
+
+
 def test_empty_content_is_not_found():
     with _serve(200, b'{"content": []}') as (api_base_url, paths):
         whitelist = CrunchHubWhitelist(api_base_url=api_base_url)
