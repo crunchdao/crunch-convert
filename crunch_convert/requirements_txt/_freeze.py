@@ -1,3 +1,4 @@
+import urllib.parse
 from abc import ABC, abstractmethod
 from typing import Literal, overload
 
@@ -122,7 +123,7 @@ class CrunchHubVersionFinder(VersionFinder):
         name: str
     ) -> str | None:
         response = requests.get(
-            f"{self._api_base_url}/v1/libraries/{language.name}/{name}/latest",
+            urllib.parse.urljoin(self._api_base_url, f"/v1/libraries/{language.name}/{name}/latest"),
             params={
                 "language": language.value,
                 "name": name
