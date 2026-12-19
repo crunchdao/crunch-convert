@@ -1,3 +1,4 @@
+import re
 import textwrap
 
 import pytest
@@ -153,7 +154,7 @@ def test_comment_error():
         def a(): ...
 
 
-        # bad cell: parser error: error at 1:12: expected one of !=, %, &, (, *, **, +, ,, -, ., /, //, ;, <, <<, <=, ==, >, >=, >>, @, NEWLINE, [, ^, and, if, in, is, not, or, |
+        # bad cell: <message>
         #defhello(x):
         #    return x + 1
 
@@ -161,7 +162,11 @@ def test_comment_error():
         #x = 2
     """)
 
-    assert content == flatten.source_code
+    # the message comes from libcst, and depends on its version
+    source_code, count = re.subn(r"(?<=# bad cell: ).+", "<message>", flatten.source_code)
+
+    assert count == 1
+    assert content == source_code
 
 
 def test_keep_commands():
