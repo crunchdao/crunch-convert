@@ -1,4 +1,3 @@
-import urllib.parse
 from abc import ABC, abstractmethod
 from typing import Literal, overload
 
@@ -114,7 +113,7 @@ class CrunchHubVersionFinder(VersionFinder):
     ):
         super().__init__()
 
-        self._api_base_url = api_base_url
+        self._api_base_url = api_base_url.rstrip("/")
 
     def find_latest(
         self,
@@ -123,7 +122,7 @@ class CrunchHubVersionFinder(VersionFinder):
         name: str
     ) -> str | None:
         response = requests.get(
-            urllib.parse.urljoin(self._api_base_url, f"/v1/libraries/{language.name}/{name}/latest"),
+            f"{self._api_base_url}/v1/libraries/{language.name}/{name}/latest",
             params={
                 "language": language.value,
                 "name": name

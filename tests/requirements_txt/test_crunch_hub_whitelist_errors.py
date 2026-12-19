@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 import requests
 
-from crunch_convert.requirements_txt import CrunchHubWhitelist
+from crunch_convert.requirements_txt import CrunchHubVersionFinder, CrunchHubWhitelist
 
 
 @contextmanager
@@ -58,8 +58,13 @@ def test_client_error_is_raised_without_retry():
     assert len(paths) == 1
 
 
-@pytest.mark.parametrize("suffix", ["", "/"])
-def test_path_has_no_double_slash(suffix: str):
+@pytest.mark.parametrize("suffix, prefix", [
+    ("", ""),
+    ("/", ""),
+    ("/api", "/api"),
+    ("/api/", "/api"),
+])
+def test_path_is_appended_to_the_api_address(suffix: str, prefix: str):
     with _serve(200, b'{"content": []}') as (api_base_url, _):
         whitelist = CrunchHubWhitelist(api_base_url=api_base_url + suffix)
 
@@ -69,7 +74,17 @@ def test_path_has_no_double_slash(suffix: str):
 
         whitelist.find_library(name="numpy")
 
-    assert sent_paths == ["/v2/libraries?language=PYTHON&name=numpy"]
+    assert sent_paths == [f"{prefix}/v2/libraries?language=PYTHON&name=numpy"]
+
+
+@pytest.mark.parametrize("suffix", ["/api", "/api/"])
+def test_version_finder_path_is_appended_to_the_api_address(suffix: str):
+    with _serve(404) as (api_base_url, paths):
+        version_finder = CrunchHubVersionFinder(api_base_url=api_base_url + suffix)
+
+        assert version_finder.find_latest(name="numpy") is None
+
+    assert paths == ["/api/v1/libraries/PYTHON/numpy/latest?language=PYTHON&name=numpy"]
 
 
 def test_empty_content_is_not_found():
