@@ -1,4 +1,3 @@
-import urllib.parse
 import warnings
 from abc import ABC, abstractmethod
 from collections import defaultdict
@@ -155,7 +154,7 @@ class CrunchHubWhitelist(Whitelist):
     ):
         super().__init__()
 
-        self._api_base_url = api_base_url
+        self._api_base_url = api_base_url.rstrip("/")
 
         adapter = HTTPAdapter(
             max_retries=Retry(
@@ -178,7 +177,7 @@ class CrunchHubWhitelist(Whitelist):
         alias: str | None = None,
     ) -> Library | None:
         response = self._session.get(
-            urllib.parse.urljoin(self._api_base_url, "/v2/libraries"),
+            f"{self._api_base_url}/v2/libraries",
             params={
                 "language": language.value,
                 # TODO Use dedicated parameter for alias
